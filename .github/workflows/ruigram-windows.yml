@@ -161,6 +161,14 @@ jobs:
           key: ${{ runner.OS }}-win-debug-qt-${{ env.CACHE_KEY }}
           restore-keys: ${{ runner.OS }}-win-debug-qt-
 
+      - name: Pin native C and C++ compilers
+        shell: pwsh
+        run: |
+          $cl = Join-Path $env:VCToolsInstallDir 'bin/Hostx64/x64/cl.exe'
+          if (-not (Test-Path $cl)) { throw 'Pinned MSVC compiler not found' }
+          "CC=$cl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CXX=$cl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Selected compiler: $cl"
       - name: Libraries.
         run: |
           %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
