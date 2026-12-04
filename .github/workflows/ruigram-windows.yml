@@ -111,6 +111,8 @@ jobs:
             $msbuild = Join-Path $env:VSINSTALLDIR 'MSBuild/Current/Bin'
           }
           if (-not (Test-Path (Join-Path $msbuild 'MSBuild.exe'))) { throw 'Visual Studio MSBuild executable missing' }
+          # Legacy vcxproj files concatenate the target directory and file name.
+          $target = $target.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
           "VCTargetsPath=$target" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $msbuild | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           Write-Host "Selected C++ targets: $target"
