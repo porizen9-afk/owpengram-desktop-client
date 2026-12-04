@@ -608,8 +608,7 @@ QString FormatEndpoint(const Server &server) {
 
 std::vector<Server> ListServers() {
 	auto result = std::vector<Server>();
-	result.push_back(TelegramServer());
-	result.push_back(OfficialServer());
+	// RuiGram test builds require an explicitly configured private server.
 	for (const auto &custom : ReadCustomServers()) {
 		result.push_back(custom);
 	}
