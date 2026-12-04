@@ -171,6 +171,8 @@ jobs:
           Write-Host "Selected compiler: $cl"
       - name: Libraries.
         run: |
+          set "PATH=%VCToolsInstallDir%bin\Hostx64\x64;%PATH%"
+          where link.exe
           %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
 
       - name: Free up some disk space.
@@ -207,6 +209,8 @@ jobs:
 
       - name: Telegram Desktop build.
         run: |
+          set "PATH=%VCToolsInstallDir%bin\Hostx64\x64;%PATH%"
+          where link.exe
           cd %TBUILD%\%REPO_NAME%\Telegram
 
           call configure.bat ^
