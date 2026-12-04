@@ -95,6 +95,133 @@ jobs:
             }
           }
 
+      - name: Resolve Visual C++ MSBuild targets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:VSINSTALLDIR 'MSBuild/Microsoft/VC'
+          $preferred = 'v' + (($env:VisualStudioVersion -replace '\.0
+        with:
+          python-version: '3.10'
+      - name: Verify Python toolchain
+        run: python --version
+
+      - name: NuGet sources.
+        run: |
+          nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
+          nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
+
+      - name: ThirdParty cache.
+        id: cache-third-party
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.OS }}-${{ runner.arch }}-third-party-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-${{ runner.arch }}-third-party-
+
+      - name: Libraries cache.
+        id: cache-libs
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\*
+            !${{ env.LibrariesPath }}\cache_keys
+            !${{ env.LibrariesPath }}\[qQ]t[_-]*
+            ${{ env.LibrariesPath }}\cache_keys\*
+            !${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: ${{ runner.OS }}-win-debug-libs-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-win-debug-libs-
+
+      - name: Qt cache.
+        id: cache-qt
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\[qQ]t[_-]*
+            ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: ${{ runner.OS }}-win-debug-qt-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-win-debug-qt-
+
+      - name: Libraries.
+        run: |
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
+
+      - name: Free up some disk space.
+        shell: bash
+        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
+
+      - name: Save ThirdParty cache.
+        if: steps.cache-third-party.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ steps.cache-third-party.outputs.cache-primary-key }}
+
+      - name: Save Libraries cache.
+        if: steps.cache-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\*
+            !${{ env.LibrariesPath }}\cache_keys
+            !${{ env.LibrariesPath }}\[qQ]t[_-]*
+            ${{ env.LibrariesPath }}\cache_keys\*
+            !${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: ${{ steps.cache-libs.outputs.cache-primary-key }}
+
+      - name: Save Qt cache.
+        if: steps.cache-qt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.LibrariesPath }}\[qQ]t[_-]*
+            ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
+          key: ${{ steps.cache-qt.outputs.cache-primary-key }}
+
+      - name: Telegram Desktop build.
+        run: |
+          cd %TBUILD%\%REPO_NAME%\Telegram
+
+          call configure.bat ^
+          x64 ^
+          -D TDESKTOP_API_TEST=ON ^
+          -D CMAKE_CONFIGURATION_TYPES=Debug ^
+          -D DESKTOP_APP_SPECIAL_TARGET=win64 ^
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
+
+          cmake --build ..\out --config Debug --target Telegram --parallel
+
+      - name: Collect RuiGram executable
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:TBUILD "$env:REPO_NAME/out/Debug"
+          $exe = @('OwpenGram.exe','RuiGram.exe','Telegram.exe') | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) { throw 'Desktop executable not found' }
+          Copy-Item $exe (Join-Path $env:RUNNER_TEMP 'RuiGram.exe')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Windows-test
+          path: ${{ runner.temp }}/RuiGram.exe
+          if-no-files-found: error
+
+, '') + '0')
+          $target = Join-Path $root $preferred
+          if (-not (Test-Path (Join-Path $target 'Microsoft.Cpp.Default.props'))) {
+            $targets = @(Get-ChildItem -Path $root -Directory -ErrorAction Stop | Where-Object { Test-Path (Join-Path $_.FullName 'Microsoft.Cpp.Default.props') } | Sort-Object Name -Descending)
+            if ($targets.Count -eq 0) { throw 'MSBuild C++ targets are missing from the selected Visual Studio installation' }
+            $target = $targets[0].FullName
+          }
+          $msbuild = Join-Path $env:VSINSTALLDIR 'MSBuild/Current/Bin/amd64'
+          if (-not (Test-Path (Join-Path $msbuild 'MSBuild.exe'))) {
+            $msbuild = Join-Path $env:VSINSTALLDIR 'MSBuild/Current/Bin'
+          }
+          if (-not (Test-Path (Join-Path $msbuild 'MSBuild.exe'))) { throw 'Visual Studio MSBuild executable missing' }
+          "VCTargetsPath=$target" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $msbuild | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Write-Host "Selected C++ targets: $target"
+          & (Join-Path $msbuild 'MSBuild.exe') -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
