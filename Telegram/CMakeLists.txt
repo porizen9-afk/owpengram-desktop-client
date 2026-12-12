@@ -24,10 +24,10 @@ add_subdirectory(codegen)
 get_filename_component(src_loc SourceFiles REALPATH)
 get_filename_component(res_loc Resources REALPATH)
 
-set(branding_app_name "OwpenGram Desktop")
-set(branding_short_app_name "OwpenGram")
+set(branding_app_name "RuiGram Desktop")
+set(branding_short_app_name "RuiGram")
 set(branding_application_name "OwpengramDesktop")
-set(branding_company_name "OwpenGram")
+set(branding_company_name "RuiGram")
 set(branding_bundle_identifier "org.owpengram.desktop")
 
 include(cmake/telegram_options.cmake)

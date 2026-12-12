@@ -13,7 +13,7 @@ namespace Branding {
 
 constexpr auto AppName = "RuiGram Desktop"_cs;
 constexpr auto ShortAppName = "RuiGram"_cs;
-constexpr auto ApplicationName = "OwpengramDesktop"_cs;
+constexpr auto ApplicationName = "RuiGramDesktop"_cs;
 constexpr auto CompanyName = "RuiGram"_cs;
 
 #ifdef _DEBUG

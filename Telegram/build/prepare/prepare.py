@@ -1089,8 +1089,8 @@ depends:patches/libvpx/*.patch
 win:
     for /r %%i in (..\\patches\\libvpx\\*) do git apply %%i
 
-    if not "%VCToolsInstallDir%"=="" set "PATH=%VCToolsInstallDir%\\bin\\Hostx64\\x64;%PATH%"
     SET PATH=%THIRDPARTY_DIR%\\msys64\\usr\\bin;%PATH%
+    if not "%VCToolsInstallDir%"=="" set "PATH=%VCToolsInstallDir%\\bin\\Hostx64\\x64;%PATH%"
     SET CHERE_INVOKING=enabled_from_arguments
     SET MSYS2_PATH_TYPE=inherit
 
@@ -1102,7 +1102,11 @@ winarm:
     SET "TOOLCHAIN=arm64-win64-vs17-v145"
 win:
 depends:patches/build_libvpx_win.sh
-    bash ../patches/build_libvpx_win.sh
+    SET "CC=cl"
+    SET "CXX=cl"
+    where cl.exe
+    where link.exe
+    "%THIRDPARTY_DIR%\\msys64\\usr\\bin\\bash.exe" ../patches/build_libvpx_win.sh || (type config.log & exit /b 1)
 mac:
     find ../patches/libvpx -type f -print0 | sort -z | xargs -0 git apply
 
@@ -1201,8 +1205,8 @@ win:
 depends:patches/ffmpeg.patch
     git apply ../patches/ffmpeg.patch
 
-    if not "%VCToolsInstallDir%"=="" set "PATH=%VCToolsInstallDir%\\bin\\Hostx64\\x64;%PATH%"
     SET PATH=%THIRDPARTY_DIR%\\msys64\\usr\\bin;%PATH%
+    if not "%VCToolsInstallDir%"=="" set "PATH=%VCToolsInstallDir%\\bin\\Hostx64\\x64;%PATH%"
     SET CHERE_INVOKING=enabled_from_arguments
     SET MSYS2_PATH_TYPE=inherit
 
@@ -1211,7 +1215,9 @@ winarm:
     SET "ARCH_PARAM=--arch=aarch64"
 win:
 depends:patches/build_ffmpeg_win.sh
-    bash ../patches/build_ffmpeg_win.sh
+    where cl.exe
+    where link.exe
+    "%THIRDPARTY_DIR%\\msys64\\usr\\bin\\bash.exe" ../patches/build_ffmpeg_win.sh || (type ffbuild\\config.log & exit /b 1)
 mac:
     export PKG_CONFIG_PATH=$USED_PREFIX/lib/pkgconfig
 

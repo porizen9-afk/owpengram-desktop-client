@@ -608,8 +608,7 @@ QString FormatEndpoint(const Server &server) {
 
 std::vector<Server> ListServers() {
 	auto result = std::vector<Server>();
-	result.push_back(TelegramServer());
-	result.push_back(OfficialServer());
+	// RuiGram test builds require an explicitly configured private server.
 	for (const auto &custom : ReadCustomServers()) {
 		result.push_back(custom);
 	}
@@ -634,7 +633,11 @@ std::optional<Server> AddCustomServer(
 		const QString &logoSourcePath,
 		bool multiDc,
 		int mainDcId) {
-	if (name.trimmed().isEmpty() || host.trimmed().isEmpty() || port <= 0) {
+	if (name.trimmed().isEmpty() || host.trimmed().isEmpty()
+		|| port <= 0 || port > 65535 || multiDc
+		|| rsaPublicKey.trimmed().isEmpty()
+		|| rsaPublicKey.trimmed() == kOfficialRsaPublicKey.trimmed()
+		|| !IsValidRsaPublicKeyPem(rsaPublicKey)) {
 		return std::nullopt;
 	}
 	auto server = Server();
@@ -672,7 +675,10 @@ std::optional<Server> UpdateCustomServer(
 	if (id.isEmpty()
 		|| name.trimmed().isEmpty()
 		|| host.trimmed().isEmpty()
-		|| port <= 0) {
+		|| port <= 0 || port > 65535 || multiDc
+		|| rsaPublicKey.trimmed().isEmpty()
+		|| rsaPublicKey.trimmed() == kOfficialRsaPublicKey.trimmed()
+		|| !IsValidRsaPublicKeyPem(rsaPublicKey)) {
 		return std::nullopt;
 	}
 	auto array = ReadCustomServersJson();
