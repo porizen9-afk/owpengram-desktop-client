@@ -1,7 +1,7 @@
-name: RuiGram Windows development build
+name: RuiGram Windows release candidate
 on:
   push:
-    branches: ['ruigram/integration']
+    branches: ['ruigram/integration', 'ruigram/release-integration']
     paths: ['.github/workflows/ruigram-windows.yml', 'Telegram/**']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   windows:
-    name: RuiGram Windows x64 (Debug)
+    name: RuiGram Windows x64 (Release)
     runs-on: windows-2022
 
     env:
@@ -91,8 +91,8 @@ jobs:
             !${{ env.LibrariesPath }}\[qQ]t[_-]*
             ${{ env.LibrariesPath }}\cache_keys\*
             !${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
-          key: ${{ runner.OS }}-win-debug-libs-${{ env.CACHE_KEY }}
-          restore-keys: ${{ runner.OS }}-win-debug-libs-
+          key: ${{ runner.OS }}-win-release-libs-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-win-release-libs-
 
       - name: Qt cache.
         id: cache-qt
@@ -101,14 +101,14 @@ jobs:
           path: |
             ${{ env.LibrariesPath }}\[qQ]t[_-]*
             ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
-          key: ${{ runner.OS }}-win-debug-qt-${{ env.CACHE_KEY }}
-          restore-keys: ${{ runner.OS }}-win-debug-qt-
+          key: ${{ runner.OS }}-win-release-qt-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-win-release-qt-
 
       - name: Libraries.
         run: |
           set "PKG_CONFIG_PATH=%LibrariesPath%\local\lib\pkgconfig"
           set "PKG_CONFIG_LIBDIR=%LibrariesPath%\local\lib\pkgconfig"
-          call %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
+          call %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
           exit /b %ERRORLEVEL%
 
       - name: Save FFmpeg configuration diagnostics
@@ -124,7 +124,7 @@ jobs:
 
       - name: Free up some disk space.
         shell: bash
-        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
+        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/tdesktop_rust/out/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' ')' -type f ')' -o -empty ')' -delete
 
       - name: Save ThirdParty cache.
         if: steps.cache-third-party.outputs.cache-hit != 'true'
@@ -161,31 +161,40 @@ jobs:
           call configure.bat ^
           x64 ^
           -D TDESKTOP_API_TEST=ON ^
-          -D CMAKE_CONFIGURATION_TYPES=Debug ^
+          -D CMAKE_CONFIGURATION_TYPES=Release ^
           -D DESKTOP_APP_SPECIAL_TARGET=win64 ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
 
-          cmake --build ..\out --config Debug --target Telegram --parallel
+          if errorlevel 1 exit /b 1
+          cmake --build ..\out --config Release --target Telegram --parallel
 
-      - name: Verify build.
-        run: |
-          if not exist %TBUILD%\%REPO_NAME%\out\Debug\Telegram.exe exit /b 1
-          echo Windows x64 Debug build succeeded.
-
-      - name: Package development build
+      - name: Package RuiGram and verify PE launch
         shell: pwsh
         run: |
-          $src = Join-Path $env:TBUILD "$env:REPO_NAME/out/Debug/Telegram.exe"
-          if (!(Test-Path $src)) { throw "Windows executable missing" }
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE/dist" | Out-Null
-          Copy-Item $src "$env:GITHUB_WORKSPACE/dist/RuiGram.exe"
-          $hash = (Get-FileHash "$env:GITHUB_WORKSPACE/dist/RuiGram.exe" -Algorithm SHA256).Hash
-          Set-Content "$env:GITHUB_WORKSPACE/dist/SHA256SUMS.txt" "$hash  RuiGram.exe"
-      - name: Upload Windows development build
-        uses: actions/upload-artifact@v4
+          $root = Join-Path $env:TBUILD $env:REPO_NAME
+          $exe = Join-Path $root 'out/Release/RuiGram.exe'
+          if (!(Test-Path $exe)) { throw "Windows executable missing" }
+          $dir = New-Item -ItemType Directory -Path portable
+          Copy-Item $exe, "$root/LICENSE", "$root/LEGAL" $dir
+          New-Item -ItemType Directory -Path portable/TelegramForcePortable, dist | Out-Null
+          $process = Start-Process "$dir/RuiGram.exe" -WorkingDirectory $dir -PassThru
+          if ($process.WaitForExit(12000)) { throw "Early exit: $($process.ExitCode)" }
+          Stop-Process -Id $process.Id
+          Copy-Item $exe dist/RuiGram-Windows-x64.exe
+          New-Item -ItemType Directory -Path package/TelegramForcePortable -Force | Out-Null
+          Copy-Item $exe, "$root/LICENSE", "$root/LEGAL" package/
+          Set-Content package/TelegramForcePortable/README.txt 'This directory enables portable storage.'
+          Compress-Archive package/* dist/RuiGram-Windows-Portable.zip
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "$root/Telegram/build/ruigram.iss"
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+          Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+            "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"
+          } | Set-Content dist/SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
         with:
-          name: RuiGram-Windows-x64-dev
+          name: RuiGram-Windows-x64-rc-${{ github.run_number }}
           path: dist/
           if-no-files-found: error
-          retention-days: 7

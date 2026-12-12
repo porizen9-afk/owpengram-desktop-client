@@ -16,11 +16,7 @@ constexpr auto ShortAppName = "RuiGram"_cs;
 constexpr auto ApplicationName = "RuiGramDesktop"_cs;
 constexpr auto CompanyName = "RuiGram"_cs;
 
-#ifdef _DEBUG
-constexpr auto WindowsIconPath = "Resources/OwpenGram/art/icon256_debug.ico"_cs;
-#else
-constexpr auto WindowsIconPath = "Resources/OwpenGram/art/icon256.ico"_cs;
-#endif
+constexpr auto WindowsIconPath = "Resources/winrc/ruigram.ico"_cs;
 constexpr auto MacOSIconName = "Icon.icns"_cs;
 constexpr auto LinuxIconBase = "Resources/OwpenGram/art/icon"_cs;
 
