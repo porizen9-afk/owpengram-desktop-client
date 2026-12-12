@@ -12,7 +12,7 @@ concurrency:
 jobs:
   windows:
     name: RuiGram Windows x64 (Debug)
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     env:
       PREPARE_PATH: "Telegram/build/prepare/prepare.py"
@@ -61,24 +61,12 @@ jobs:
           git config --global user.email "you@example.com"
           git config --global user.name "Sample"
 
-      - name: Install ATL for the pinned toolset.
-        shell: pwsh
-        run: |
-          $exe = Join-Path $env:RUNNER_TEMP 'vs_buildtools.exe'
-          Invoke-WebRequest -Uri https://aka.ms/vs/18/stable/vs_buildtools.exe -OutFile $exe
-          $p = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList `
-            '--quiet','--wait','--norestart','--nocache', `
-            '--add','Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64', `
-            '--add','Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL'
-          Remove-Item $exe -Force -ErrorAction SilentlyContinue
-          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { exit $p.ExitCode }
-
-      - uses: Eden-CI/msvc-dev-cmd@master
-        name: Native Tools Command Prompt.
+      - name: Configure Visual Studio 2022 native tools
+        uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
           sdk: ${{ env.SDK }}
-          toolset: 14.44
+          toolset: '14.44'
 
       - name: NuGet sources.
         run: |
