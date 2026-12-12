@@ -106,7 +106,21 @@ jobs:
 
       - name: Libraries.
         run: |
-          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
+          set "PKG_CONFIG_PATH=%LibrariesPath%\local\lib\pkgconfig"
+          set "PKG_CONFIG_LIBDIR=%LibrariesPath%\local\lib\pkgconfig"
+          call %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
+          exit /b %ERRORLEVEL%
+
+      - name: Save FFmpeg configuration diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-config-diagnostics
+          path: |
+            ${{ env.LibrariesPath }}/ffmpeg/ffbuild/config.log
+            ${{ env.LibrariesPath }}/local/lib/pkgconfig/*.pc
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Free up some disk space.
         shell: bash
