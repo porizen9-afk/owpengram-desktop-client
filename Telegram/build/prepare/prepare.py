@@ -1711,6 +1711,9 @@ else: # qt > '6'
     # checkouts share Libraries, so the cache key gets the content, not the path
     modifiedEnv['QT_ANGLE_CMAKE'] = qtAngleCmake
     branch = 'v$QT' + ('-lts-lgpl' if qt.startswith('6.2.') else '')
+    # The Windows release runner only consumes the release libraries. Keep
+    # the standard dual configuration for local development and other jobs.
+    releaseQtOnly = win64 and os.environ.get('RUIGRAM_QT_RELEASE_ONLY') == '1'
     stage('qt_' + qt, """
     git clone -b """ + branch + """ https://github.com/qt/qt5.git qt_$QT
     cd qt_$QT
@@ -1793,7 +1796,7 @@ win:
     SET CONFIGURATIONS=-debug
     SET ASSERTS=
 release:
-    SET CONFIGURATIONS=-debug-and-release
+    SET CONFIGURATIONS=""" + ("-release" if releaseQtOnly else "-debug-and-release") + """
 win_asserts:
     SET ASSERTS=-force-asserts
 win:
@@ -1807,8 +1810,7 @@ win:
     configure -prefix "%LIBS_DIR%\\Qt-%QT%" ^
         %CONFIGURATIONS% ^
         %ASSERTS% ^
-        -force-debug-info ^
-        -opensource ^
+        """ + ("" if releaseQtOnly else "-force-debug-info ^\n        ") + """-opensource ^
         -confirm-license ^
         -static ^
         -static-runtime ^
@@ -1856,8 +1858,10 @@ win:
         -D LCMS2_INCLUDE_DIR="%LCMS2_DIR%\\include" ^
         -D LCMS2_LIBRARIES="%LCMS2_DIR%\\out\\Release\\src\\liblcms2.a"
 
+""" + ("" if releaseQtOnly else """
     cmake --build . --config Debug
     cmake --install . --config Debug
+""") + """
     cmake --build .
     cmake --install .
 """)

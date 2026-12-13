@@ -22,31 +22,34 @@ jobs:
         shell: cmd
 
     steps:
-      - name: Prepare directories.
-        run: |
-          mkdir %GITHUB_WORKSPACE%\TBuild\Libraries
-          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
-          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
-
-      - name: Get repository name.
-        shell: bash
-        run: echo "REPO_NAME=${GITHUB_REPOSITORY##*/}" >> $GITHUB_ENV
-
       - name: Clone.
         uses: actions/checkout@v7
         with:
-          path: TBuild/${{ env.REPO_NAME }}
+          path: src
           persist-credentials: false
+
+      - name: Use a short physical path for Qt and MSVC
+        shell: pwsh
+        run: |
+          # prepare.py calls realpath, so a link into GITHUB_WORKSPACE is insufficient.
+          $root = Join-Path ([IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE)) 'rg'
+          if (Test-Path $root) { throw "Unexpected existing build directory" }
+          New-Item -ItemType Directory "$root/Libraries" -Force | Out-Null
+          Move-Item -LiteralPath "$env:GITHUB_WORKSPACE/src" -Destination "$root/src"
+          "TBUILD=$root" >> $env:GITHUB_ENV
+          "LibrariesPath=$root\Libraries\win64" >> $env:GITHUB_ENV
+          "REPO_NAME=src" >> $env:GITHUB_ENV
 
       - name: Submodules.
         shell: bash
         run: |
-          cd $TBUILD/$REPO_NAME
+          cd "$(cygpath -u "$TBUILD")/$REPO_NAME"
           git submodule update --init --depth=1
 
       - name: First set up.
         shell: bash
         run: |
+          TBUILD="$(cygpath -u "$TBUILD")"
           DOCPATH=$TBUILD/$REPO_NAME/docs/building-win.md
           SDK="$(grep "SDK version" $DOCPATH | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
           echo "SDK=$SDK" >> $GITHUB_ENV
@@ -91,8 +94,8 @@ jobs:
             !${{ env.LibrariesPath }}\[qQ]t[_-]*
             ${{ env.LibrariesPath }}\cache_keys\*
             !${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
-          key: ${{ runner.OS }}-win-release-libs-${{ env.CACHE_KEY }}
-          restore-keys: ${{ runner.OS }}-win-release-libs-
+          key: ${{ runner.OS }}-win-rg-release-libs-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-win-rg-release-libs-
 
       - name: Qt cache.
         id: cache-qt
@@ -101,15 +104,27 @@ jobs:
           path: |
             ${{ env.LibrariesPath }}\[qQ]t[_-]*
             ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
-          key: ${{ runner.OS }}-win-release-qt-${{ env.CACHE_KEY }}
-          restore-keys: ${{ runner.OS }}-win-release-qt-
+          key: ${{ runner.OS }}-win-rg-release-qt-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-win-rg-release-qt-
 
       - name: Libraries.
+        env:
+          RUIGRAM_QT_RELEASE_ONLY: "1"
         run: |
           set "PKG_CONFIG_PATH=%LibrariesPath%\local\lib\pkgconfig"
           set "PKG_CONFIG_LIBDIR=%LibrariesPath%\local\lib\pkgconfig"
           call %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
           exit /b %ERRORLEVEL%
+
+      - name: Report failing library step
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Select-Object Name,Free
+          $keys = Join-Path $env:LibrariesPath 'cache_keys'
+          if (Test-Path $keys) {
+            Get-ChildItem $keys | Sort-Object LastWriteTime | Select-Object -Last 8 Name,LastWriteTime
+          }
 
       - name: Save codec configuration diagnostics
         if: failure()
@@ -125,7 +140,7 @@ jobs:
 
       - name: Free up some disk space.
         shell: bash
-        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/tdesktop_rust/out/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' ')' -type f ')' -o -empty ')' -delete
+        run: find "$(cygpath -u "$LibrariesPath")" '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/tdesktop_rust/out/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' ')' -type f ')' -o -empty ')' -delete
 
       - name: Save ThirdParty cache.
         if: steps.cache-third-party.outputs.cache-hit != 'true'
@@ -157,7 +172,7 @@ jobs:
 
       - name: Telegram Desktop build.
         run: |
-          cd %TBUILD%\%REPO_NAME%\Telegram
+          cd /d %TBUILD%\%REPO_NAME%\Telegram
 
           call configure.bat ^
           x64 ^
