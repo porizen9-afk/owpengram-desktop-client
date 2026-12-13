@@ -40,6 +40,7 @@ internal sealed class Messenger : Form
     public Messenger(bool smoke)
     {
         Text = "RuiGram Web Desktop";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font = new("Segoe UI", 10);
         MinimumSize = new(680, 480);
         ClientSize = new(1136, 750);

@@ -9,6 +9,7 @@
     <RootNamespace>RuiGram.WebDesktop</RootNamespace>
     <Company>RuiGram</Company>
     <Product>RuiGram Web Desktop</Product>
+    <ApplicationIcon>../Telegram/Resources/winrc/ruigram.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Version>0.1.0</Version>
     <PublishSingleFile>true</PublishSingleFile>
