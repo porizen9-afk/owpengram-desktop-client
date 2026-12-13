@@ -1,0 +1,46 @@
+name: RuiGram Windows build diagnostics
+on:
+  push:
+    branches: [ruigram/continuation]
+    paths: ['.github/workflows/ruigram-diagnostics.yml']
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Native build job ID in this repository
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Summarise the failed native build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job_id || '150936905792' }}
+        run: |
+          set -euo pipefail
+          [[ "$JOB" =~ ^[0-9]+$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/jobs/$JOB"
+          test "$(gh api "$endpoint" --jq .conclusion)" = failure
+          test "$(gh api "$endpoint" --jq .name)" = 'RuiGram Windows x64 (Release)'
+          gh api "$endpoint/logs" > "$RUNNER_TEMP/build.log"
+          python3 - <<'PY'
+          from collections import deque
+          import os, re, pathlib
+          errors, tail = deque(maxlen=32), deque(maxlen=30)
+          for line in (pathlib.Path(os.environ['RUNNER_TEMP']) / 'build.log').open(errors='replace'):
+              line = line[29:].strip()
+              if not line or len(line) > 1600 or re.search(r'(?i)token|password|credential|secret|authorization|signature|://.*[?@]',line):
+                  continue
+              if 'Post job cleanup' in line:
+                  break
+              if re.search(r'(?i)fatal|error\b|error\[|\berror [A-Z]+[0-9]+|failed|cannot find|could not|not found|not recognized|no such file|exited with',line):
+                  errors.append(line[:380])
+              tail.append(line[:280])
+          for entry in [*errors,*tail]:
+              print('Build | ' + entry)
+          PY
