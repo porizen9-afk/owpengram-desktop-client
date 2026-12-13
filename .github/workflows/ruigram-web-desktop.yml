@@ -1,0 +1,44 @@
+name: RuiGram Web Desktop for Windows
+on:
+  push:
+    branches: ['ruigram/continuation']
+    paths: ['RuiGram.WebDesktop/**', '.github/workflows/ruigram-web-desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: RuiGram.WebDesktop
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish self-contained Windows x64 executable
+        shell: pwsh
+        run: |
+          dotnet publish RuiGram.WebDesktop/RuiGram.WebDesktop.csproj -c Release -r win-x64 --self-contained true -o publish
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item publish/RuiGram-WebDesktop.exe, LICENSE, RuiGram.WebDesktop/README.md dist/
+          $wv = "$env:USERPROFILE/.nuget/packages/microsoft.web.webview2/1.0.4370.26"
+          Copy-Item "$wv/LICENSE.txt" dist/WebView2-LICENSE.txt
+          Copy-Item "$wv/NOTICE.txt" dist/WebView2-NOTICE.txt
+          Set-Content dist/source.txt "https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA/RuiGram.WebDesktop"
+          (Get-FileHash dist/RuiGram-WebDesktop.exe -Algorithm SHA256).Hash.ToLowerInvariant() + '  RuiGram-WebDesktop.exe' | Set-Content dist/SHA256SUMS -Encoding ascii
+      - name: Start the executable and verify WebView2 navigation and origin boundaries
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/RuiGram-WebDesktop.exe) -ArgumentList '--self-test' -PassThru
+          if (!$p.WaitForExit(70000)) { $p.Kill(); throw "Startup timed out" }
+          if (Test-Path self-test-error.txt) { Get-Content self-test-error.txt }
+          if ($p.ExitCode -ne 0) { throw "Web Desktop smoke test failed ($($p.ExitCode))" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-WebDesktop-Windows-x64
+          path: dist/
+          if-no-files-found: error
