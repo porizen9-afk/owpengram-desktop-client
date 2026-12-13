@@ -45,6 +45,9 @@ jobs:
         run: |
           cd "$(cygpath -u "$TBUILD")/$REPO_NAME"
           git submodule update --init --depth=1
+          # The bytecode in widget-sandbox needs its exact nested QuickJS revision.
+          git -C Telegram/ThirdParty/widget-sandbox submodule update --init --recursive --depth=1
+          test -s Telegram/ThirdParty/widget-sandbox/packages/ios/Sources/CQuickJS/quickjs/quickjs.c
 
       - name: First set up.
         shell: bash
