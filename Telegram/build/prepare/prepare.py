@@ -1102,8 +1102,6 @@ winarm:
     SET "TOOLCHAIN=arm64-win64-vs17-v145"
 win:
 depends:patches/build_libvpx_win.sh
-    SET "CC=cl"
-    SET "CXX=cl"
     where cl.exe
     where link.exe
     "%THIRDPARTY_DIR%\\msys64\\usr\\bin\\bash.exe" ../patches/build_libvpx_win.sh || (type config.log & exit /b 1)

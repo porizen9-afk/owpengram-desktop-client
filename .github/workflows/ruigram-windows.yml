@@ -1,7 +1,7 @@
 name: RuiGram Windows release candidate
 on:
   push:
-    branches: ['ruigram/integration', 'ruigram/release-integration']
+    branches: ['ruigram/integration', 'ruigram/release-integration', 'ruigram/continuation']
     paths: ['.github/workflows/ruigram-windows.yml', 'Telegram/**']
   workflow_dispatch:
 permissions:
@@ -111,13 +111,14 @@ jobs:
           call %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
           exit /b %ERRORLEVEL%
 
-      - name: Save FFmpeg configuration diagnostics
+      - name: Save codec configuration diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: ffmpeg-config-diagnostics
           path: |
             ${{ env.LibrariesPath }}/ffmpeg/ffbuild/config.log
+            ${{ env.LibrariesPath }}/libvpx/config.log
             ${{ env.LibrariesPath }}/local/lib/pkgconfig/*.pc
           if-no-files-found: warn
           retention-days: 7
