@@ -27,13 +27,13 @@ jobs:
           endpoint="repos/$GITHUB_REPOSITORY/actions/jobs/$JOB"
           test "$(gh api "$endpoint" --jq .conclusion)" = failure
           test "$(gh api "$endpoint" --jq .name)" = 'RuiGram Windows x64 (Release)'
-          gh api "$endpoint/logs" > "$RUNNER_TEMP/build.log"
+          gh api --allow-escape-sequences "$endpoint/logs" > "$RUNNER_TEMP/build.log"
           python3 - <<'PY'
           from collections import deque
           import os, re, pathlib
           errors, tail = deque(maxlen=32), deque(maxlen=30)
           for line in (pathlib.Path(os.environ['RUNNER_TEMP']) / 'build.log').open(errors='replace'):
-              line = line[29:].strip()
+              line = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]","",line[29:]).strip()
               if not line or len(line) > 1600 or re.search(r'(?i)token|password|credential|secret|authorization|signature|://.*[?@]',line):
                   continue
               if 'Post job cleanup' in line:
