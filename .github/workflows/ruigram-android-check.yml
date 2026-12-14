@@ -9,6 +9,6 @@ permissions:
 jobs:
   verify:
     if: contains(github.event.head_commit.message, '[apk-smoke]')
-    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-clients.yml@0f1b4380b2fb919afa5d6338ad359f983e46016a
+    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-clients.yml@655e8281e7ecddf5d4834e91a182adf81c7e7aa9
     with:
-      server_revision: 0f1b4380b2fb919afa5d6338ad359f983e46016a
+      server_revision: 655e8281e7ecddf5d4834e91a182adf81c7e7aa9
