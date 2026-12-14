@@ -1,0 +1,19 @@
+name: RuiGram client and server compatibility
+on:
+  push:
+    branches: [ruigram/continuation]
+    paths: ['.github/workflows/ruigram-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  backend:
+    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-server.yml@1c38585a5ec5933999e2d4c64a495e274a65a6e5
+    with:
+      server_revision: 1c38585a5ec5933999e2d4c64a495e274a65a6e5
+  android:
+    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-clients.yml@1c38585a5ec5933999e2d4c64a495e274a65a6e5
+    with:
+      server_revision: 1c38585a5ec5933999e2d4c64a495e274a65a6e5
+      integrated: true
