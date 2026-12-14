@@ -9,11 +9,12 @@ permissions:
   actions: read
 jobs:
   backend:
-    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-server.yml@1c38585a5ec5933999e2d4c64a495e274a65a6e5
+    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-server.yml@03f40f1b9651f1de81461a81cda80afe0097b45b
     with:
-      server_revision: 1c38585a5ec5933999e2d4c64a495e274a65a6e5
+      server_revision: 03f40f1b9651f1de81461a81cda80afe0097b45b
   android:
-    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-clients.yml@1c38585a5ec5933999e2d4c64a495e274a65a6e5
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[server-only]')
+    uses: porizen9-afk/owpengram-server/.github/workflows/ruigram-clients.yml@03f40f1b9651f1de81461a81cda80afe0097b45b
     with:
-      server_revision: 1c38585a5ec5933999e2d4c64a495e274a65a6e5
+      server_revision: 03f40f1b9651f1de81461a81cda80afe0097b45b
       integrated: true
