@@ -186,7 +186,26 @@ jobs:
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
 
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Release --target Telegram --parallel
+          rem Use a 64-bit coordinator. The default MSBuild process ran out of
+          rem memory reading parallel cl.exe output near the end of Telegram.
+          set "BUILD64=%VSINSTALLDIR%\MSBuild\Current\Bin\amd64\MSBuild.exe"
+          if not exist "%BUILD64%" exit /b 1
+          set "_CL_=/MP2"
+          "%BUILD64%" ..\out\Telegram\Telegram.vcxproj /nologo /m:2 /nr:false ^
+            /p:Configuration=Release /p:Platform=x64 /p:PreferredToolArchitecture=x64 ^
+            /p:CL_MPCount=2 /p:MultiProcMaxCount=2 /p:EnforceProcessCountAcrossBuilds=true ^
+            /verbosity:minimal
+          if errorlevel 1 exit /b 1
+
+      - name: Preserve the native binary before packaging
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Windows-native-${{ github.run_number }}
+          path: |
+            ${{ env.TBUILD }}/src/out/Release/RuiGram.exe
+            ${{ env.TBUILD }}/src/LICENSE
+            ${{ env.TBUILD }}/src/LEGAL
+          if-no-files-found: error
 
       - name: Package RuiGram and verify PE launch
         shell: pwsh
