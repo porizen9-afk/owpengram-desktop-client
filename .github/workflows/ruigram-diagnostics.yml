@@ -20,7 +20,7 @@ jobs:
       - name: Summarise the failed native build
         env:
           GH_TOKEN: ${{ github.token }}
-          JOB: ${{ inputs.job_id || '151021628721' }}
+          JOB: ${{ inputs.job_id || '151114129739' }}
         run: |
           set -euo pipefail
           [[ "$JOB" =~ ^[0-9]+$ ]]
