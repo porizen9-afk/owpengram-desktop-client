@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: ruigram-windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   windows:
     name: RuiGram Windows x64 (Release)
@@ -27,6 +27,22 @@ jobs:
         with:
           path: src
           persist-credentials: false
+
+      - name: Check that the Qt welcome logo matches the Windows icon
+        shell: bash
+        working-directory: src/Telegram/Resources
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          qrc = Path("qrc/telegram/telegram.qrc")
+          files = {f.get("alias"): qrc.parent / f.text for f in ET.parse(qrc).iter("file")}
+          image = Path("winrc/ruigram.png").read_bytes()
+          assert image.startswith(b"\x89PNG\r\n\x1a\n")
+          assert image in Path("winrc/ruigram.ico").read_bytes()
+          for suffix in ("", "_no_margin", "_debug"):
+              assert files["art/logo_256" + suffix + ".png"].read_bytes() == image
+          PY
 
       - name: Use a short physical path for Qt and MSVC
         shell: pwsh
