@@ -23,6 +23,38 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class WindowCapture {
+              [DllImport("user32.dll")]
+              public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+              [DllImport("user32.dll")]
+              public static extern bool GetClientRect(IntPtr hwnd, out Rect bounds);
+              [StructLayout(LayoutKind.Sequential)]
+              public struct Rect { public int Left, Top, Right, Bottom; }
+          }
+          '@
+          function Save-RuiGramWelcome([IntPtr] $window) {
+            $rect = [WindowCapture+Rect]::new()
+            if (![WindowCapture]::GetClientRect($window, [ref]$rect)) { throw 'No client area' }
+            if ($rect.Right -lt 100 -or $rect.Bottom -lt 100) { throw 'Window not visible' }
+            $frame = [Drawing.Bitmap]::new($rect.Right, $rect.Bottom)
+            $graphics = [Drawing.Graphics]::FromImage($frame)
+            try {
+              $hdc = $graphics.GetHdc()
+              try {
+                if (![WindowCapture]::PrintWindow($window, $hdc, 3)) { throw 'No window image' }
+              } finally {
+                $graphics.ReleaseHdc($hdc)
+              }
+              $frame.Save((Join-Path $PWD 'welcome.png'), [Drawing.Imaging.ImageFormat]::Png)
+            } finally {
+              $graphics.Dispose()
+              $frame.Dispose()
+            }
+          }
           $files = @('RuiGram-Windows-x64.exe', 'RuiGram-Windows-Setup.exe', 'RuiGram-Windows-Portable.zip')
           $lines = Get-Content -LiteralPath 'release/SHA256SUMS'
           foreach ($file in $files) {
@@ -50,6 +82,7 @@ jobs:
               $proc.Refresh()
               if ($proc.MainWindowHandle -eq 0 -or !$proc.Responding) { throw 'No responsive main window' }
               Write-Output 'RuiGram main window responding'
+              if ($path -eq $dir) { Save-RuiGramWelcome $proc.MainWindowHandle }
             } finally {
               if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
               $proc.WaitForExit()
@@ -58,3 +91,10 @@ jobs:
           $remove = Start-Process "$dir/unins000.exe" -ArgumentList $opts -Wait -PassThru
           if ($remove.ExitCode -ne 0 -or (Test-Path "$dir/RuiGram.exe")) { throw 'Uninstall failed' }
           Write-Output 'Windows installer, portable startup and removal succeeded'
+
+      - name: Save the welcome screen of the isolated Windows test installation
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuiGram-Windows-welcome
+          path: welcome.png
+          if-no-files-found: error
