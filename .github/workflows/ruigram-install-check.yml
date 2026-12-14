@@ -1,0 +1,60 @@
+name: RuiGram Windows installer validation
+on:
+  push:
+    branches: [ruigram/continuation]
+    paths: ['.github/workflows/ruigram-install-check.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Fetch the native release candidate
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49239641158'
+          name: RuiGram-Windows-x64-rc-22
+          path: release
+      - name: Check the package, install and launch RuiGram in a clean VM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @('RuiGram-Windows-x64.exe', 'RuiGram-Windows-Setup.exe', 'RuiGram-Windows-Portable.zip')
+          $lines = Get-Content -LiteralPath 'release/SHA256SUMS'
+          foreach ($file in $files) {
+            $hash = (Get-FileHash -LiteralPath "release/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($lines -notcontains "$hash  $file") { throw "Checksum mismatch for $file" }
+            Write-Output "$hash  $file"
+          }
+          $appHash = (Get-FileHash 'release/RuiGram-Windows-x64.exe').Hash
+          Expand-Archive 'release/RuiGram-Windows-Portable.zip' -DestinationPath portable
+          if (!(Test-Path 'portable/TelegramForcePortable/README.txt')) { throw 'Missing portable marker' }
+          $dir = Join-Path $env:RUNNER_TEMP 'RuiGram test install'
+          if (Test-Path $dir) { throw 'Expected a fresh installation' }
+          $opts = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          $setup = Start-Process 'release/RuiGram-Windows-Setup.exe' -ArgumentList "$opts /CURRENTUSER /LANG=russian /DIR=`"$dir`"" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Installer exit $($setup.ExitCode)" }
+          foreach ($path in @('portable', $dir)) {
+            foreach ($name in @('RuiGram.exe', 'LICENSE', 'LEGAL')) {
+              if (!(Test-Path -LiteralPath "$path/$name")) { throw "Missing $name" }
+            }
+            $exe = Join-Path $path 'RuiGram.exe'
+            if ((Get-FileHash -LiteralPath $exe).Hash -ne $appHash) { throw 'Different executable' }
+            $proc = Start-Process $exe -WorkingDirectory $path -PassThru
+            try {
+              if ($proc.WaitForExit(15000)) { throw "Early exit $($proc.ExitCode)" }
+              $proc.Refresh()
+              if ($proc.MainWindowHandle -eq 0 -or !$proc.Responding) { throw 'No responsive main window' }
+              Write-Output 'RuiGram main window responding'
+            } finally {
+              if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+              $proc.WaitForExit()
+            }
+          }
+          $remove = Start-Process "$dir/unins000.exe" -ArgumentList $opts -Wait -PassThru
+          if ($remove.ExitCode -ne 0 -or (Test-Path "$dir/RuiGram.exe")) { throw 'Uninstall failed' }
+          Write-Output 'Windows installer, portable startup and removal succeeded'
