@@ -16,8 +16,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: '49239641158'
-          name: RuiGram-Windows-x64-rc-22
+          run-id: '49327704786'
+          name: RuiGram-Windows-x64-rc-24
           path: release
       - name: Check the package, install and launch RuiGram in a clean VM
         shell: pwsh
