@@ -44,7 +44,7 @@ def main():
     project = Path("../out/Telegram/Telegram.vcxproj").resolve(strict=True)
     for count in (2, 1):
         command = [
-            str(executable), str(project), "/nologo", f"/m:{count}", "/nr:false",
+            str(executable), str(project), "/nologo", "/m:1", "/nr:false",
             "/p:Configuration=Release", "/p:Platform=x64", "/p:PreferredToolArchitecture=x64",
             f"/p:CL_MPCount={count}", f"/p:MultiProcMaxCount={count}",
             "/p:EnforceProcessCountAcrossBuilds=true", "/verbosity:minimal",
