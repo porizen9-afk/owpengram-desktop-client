@@ -28,11 +28,12 @@ jobs:
           path: src
           persist-credentials: false
 
-      - name: Check that the Qt welcome logo matches the Windows icon
+      - name: Check the Qt welcome logo and sign-in translations
         shell: bash
         working-directory: src/Telegram/Resources
         run: |
           python - <<'PY'
+          import re
           import xml.etree.ElementTree as ET
           from pathlib import Path
           qrc = Path("qrc/telegram/telegram.qrc")
@@ -42,6 +43,18 @@ jobs:
           assert image in Path("winrc/ruigram.ico").read_bytes()
           for suffix in ("", "_no_margin", "_debug"):
               assert files["art/logo_256" + suffix + ".png"].read_bytes() == image
+          strings = Path("langs/lang.strings").read_text(encoding="utf-8")
+          source = Path("../SourceFiles/lang/lang_instance.cpp").read_text(encoding="utf-8")
+          pairs = dict(re.findall(r'"(lng_\w+)", tr::(lng_ruigram_ru_\w+)[.]base', source))
+          for key in ("intro_about", "phone_desc", "code_desc", "code_no_telegram", "intro_qr_title"):
+              assert "lng_" + key in pairs, key
+          for key, russian in pairs.items():
+              for name in (key, russian):
+                  matches = re.findall(r'^"' + name + r'" = "(.*)";$', strings, re.M)
+                  assert len(matches) == 1 and "RuiGram" in matches[0], name
+                  assert "OwpenGram" not in matches[0] and "SMS" not in matches[0], name
+                  if name.endswith("intro_about"):
+                      assert "Telegram" not in matches[0], name
           PY
 
       - name: Use a short physical path for Qt and MSVC

@@ -27,9 +27,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 "lng_disable_notifications_from_tray" = "Disable notifications";
 "lng_enable_notifications_from_tray" = "Enable notifications";
-"lng_open_from_tray" = "Open OwpenGram";
+"lng_open_from_tray" = "Open RuiGram";
 "lng_minimize_to_tray" = "Minimize to Tray";
-"lng_quit_from_tray" = "Quit OwpenGram";
+"lng_quit_from_tray" = "Quit RuiGram";
 "lng_tray_icon_text" = "OwpenGram is still running here,\nyou can change this in Settings.\nIf it disappears from the tray,\nyou can drag it back from the hidden icons.";
 
 // For lng_month_year or plain month name.
@@ -404,7 +404,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_edit_caption_attach" = "Sorry, you can't attach new media while editing a message.";
 "lng_edit_caption_voice" = "Sorry, you can't edit messages when you have an unsent voice message.";
 
-"lng_intro_about" = "Welcome to the official OwpenGram Desktop app.\nIt's fast and secure.";
+"lng_intro_about" = "Connect to your RuiGram server.\nYour chats sync across devices.";
 "lng_start_msgs" = "Start Messaging";
 
 "lng_intro_next" = "Next";
@@ -414,11 +414,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_photo_caption" = "Caption";
 "lng_photos_comment" = "Comment";
 
-"lng_intro_qr_title" = "Scan From Mobile OwpenGram";
-"lng_intro_qr_step1" = "Open OwpenGram on your phone";
+"lng_intro_qr_title" = "Scan with RuiGram";
+"lng_intro_qr_step1" = "Open RuiGram on your phone";
 "lng_intro_qr_step2" = "Go to Settings > Devices > Link Desktop Device";
 "lng_intro_qr_step3" = "Scan this image to Log In";
-"lng_intro_qr_phone" = "Log in using phone number";
+"lng_intro_qr_phone" = "Log in with a RuiGram number";
 "lng_intro_qr_passkey" = "Log in using passkey";
 
 "lng_intro_fragment_title" = "Enter code";
@@ -428,8 +428,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_intro_email_setup_title" = "Choose a login email";
 "lng_intro_email_confirm_subtitle" = "Please check your email {email} (don't forget the spam folder) and enter the code we just sent you.";
 
-"lng_phone_title" = "Your Phone Number";
-"lng_phone_desc" = "Please confirm your country code\nand enter your phone number.";
+"lng_phone_title" = "Your RuiGram number";
+"lng_phone_desc" = "Enter the virtual number you received\nfrom RuiGram Auth. No SIM required.";
 "lng_phone_to_qr" = "Quick log in using QR code";
 "lng_country_code" = "Country Code";
 "lng_bad_country_code" = "Invalid Country Code";
@@ -439,9 +439,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_phone_number" = "Phone number";
 
 "lng_code_ph" = "Code";
-"lng_code_desc" = "We've sent an activation code to your phone.\nPlease enter it below.";
-"lng_code_from_telegram" = "A code was sent **via OwpenGram** to your other\ndevices, if you have any connected.";
-"lng_code_no_telegram" = "Send code via SMS";
+"lng_code_desc" = "Enter your RuiGram Auth code.\nNever enter a Telegram login code.";
+"lng_code_from_telegram" = "Check your other RuiGram devices.\nOnly enter a RuiGram code.";
+"lng_code_no_telegram" = "Request another RuiGram code";
 "lng_code_call" = "OwpenGram will call you in {minutes}:{seconds}";
 "lng_code_calling" = "Requesting a call from OwpenGram...";
 "lng_code_called" = "OwpenGram dialed your number";
@@ -497,7 +497,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_forum_all_messages" = "All Messages";
 "lng_forum_create_new_topic" = "Create New Thread";
 "lng_dlg_search_for_messages" = "Search for messages";
-"lng_update_telegram" = "Update OwpenGram";
+"lng_update_telegram" = "Update RuiGram";
 "lng_dlg_search_in" = "Search messages in";
 "lng_dlg_search_from" = "From: {user}";
 "lng_chat_menu" = "Chat menu";
@@ -9080,7 +9080,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_mac_menu_add_contact" = "Add Contact";
 "lng_mac_menu_new_group" = "New Group";
 "lng_mac_menu_new_channel" = "New Channel";
-"lng_mac_menu_show" = "Show OwpenGram";
+"lng_mac_menu_show" = "Show RuiGram";
 "lng_mac_menu_emoji_and_symbols" = "Emoji & Symbols";
 "lng_mac_menu_fullscreen" = "Toggle Full Screen";
 
@@ -9182,5 +9182,19 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_tgw_log" = "Widget log";
 "lng_tgw_copied" = "Copied: {text}";
 "lng_in_dlg_widget" = "Widget";
+
+"lng_ruigram_ru_intro_about" = "Подключитесь к серверу RuiGram.\nЧаты доступны на всех устройствах.";
+"lng_ruigram_ru_intro_qr_title" = "Отсканируйте код в RuiGram";
+"lng_ruigram_ru_intro_qr_step1" = "Откройте RuiGram на телефоне";
+"lng_ruigram_ru_intro_qr_phone" = "Войти по номеру RuiGram";
+"lng_ruigram_ru_phone_title" = "Ваш номер RuiGram";
+"lng_ruigram_ru_phone_desc" = "Введите виртуальный номер из бота\nRuiGram Auth. SIM-карта не нужна.";
+"lng_ruigram_ru_code_desc" = "Введите код из RuiGram Auth.\nНе вводите код входа в Telegram.";
+"lng_ruigram_ru_code_from_telegram" = "Проверьте другие устройства RuiGram.\nВведите только код RuiGram.";
+"lng_ruigram_ru_code_no_telegram" = "Запросить код RuiGram ещё раз";
+"lng_ruigram_ru_open_from_tray" = "Открыть RuiGram";
+"lng_ruigram_ru_quit_from_tray" = "Выйти из RuiGram";
+"lng_ruigram_ru_mac_menu_show" = "Показать RuiGram";
+"lng_ruigram_ru_update_telegram" = "Обновить RuiGram";
 
 // Keys finished

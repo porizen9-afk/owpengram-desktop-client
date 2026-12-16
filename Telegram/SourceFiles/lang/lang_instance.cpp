@@ -37,6 +37,37 @@ std::vector<QString> PrepareDefaultValues() {
 	return result;
 }
 
+const std::map<QByteArray, ushort> &ClientStrings() {
+	static const auto result = std::map<QByteArray, ushort>{
+		{ "lng_intro_about", tr::lng_ruigram_ru_intro_about.base },
+		{ "lng_intro_qr_title", tr::lng_ruigram_ru_intro_qr_title.base },
+		{ "lng_intro_qr_step1", tr::lng_ruigram_ru_intro_qr_step1.base },
+		{ "lng_intro_qr_phone", tr::lng_ruigram_ru_intro_qr_phone.base },
+		{ "lng_phone_title", tr::lng_ruigram_ru_phone_title.base },
+		{ "lng_phone_desc", tr::lng_ruigram_ru_phone_desc.base },
+		{ "lng_code_desc", tr::lng_ruigram_ru_code_desc.base },
+		{ "lng_code_from_telegram", tr::lng_ruigram_ru_code_from_telegram.base },
+		{ "lng_code_no_telegram", tr::lng_ruigram_ru_code_no_telegram.base },
+		{ "lng_open_from_tray", tr::lng_ruigram_ru_open_from_tray.base },
+		{ "lng_quit_from_tray", tr::lng_ruigram_ru_quit_from_tray.base },
+		{ "lng_mac_menu_show", tr::lng_ruigram_ru_mac_menu_show.base },
+		{ "lng_update_telegram", tr::lng_ruigram_ru_update_telegram.base },
+	};
+	return result;
+}
+
+void ApplyClientStrings(std::vector<QString> &values, const QString &id) {
+	if (values.empty()) {
+		return;
+	}
+	const auto russian = (id == u"ru"_q) || id.startsWith(u"ru-"_q);
+	for (const auto &[key, local] : ClientStrings()) {
+		const auto index = GetKeyIndex(QLatin1String(key));
+		Assert(index != kKeysCount);
+		values[index] = GetOriginalValue(russian ? local : index);
+	}
+}
+
 class ValueParser {
 public:
 	ValueParser(
@@ -299,6 +330,7 @@ void Instance::reset(const Language &data) {
 	for (auto i = 0, count = int(_values.size()); i != count; ++i) {
 		_values[i] = GetOriginalValue(ushort(i));
 	}
+	ApplyClientStrings(_values, _id);
 	ranges::fill(_nonDefaultSet, 0);
 	updateChoosingStickerReplacement();
 
@@ -530,6 +562,7 @@ void Instance::fillFromSerialized(
 	}
 
 	_id = id;
+	ApplyClientStrings(_values, _id);
 	_pluralId = (id == CustomLanguageId())
 		? PluralCodeForCustom(
 			customFilePathAbsolute,
@@ -729,24 +762,8 @@ QString Instance::getNonDefaultValue(const QByteArray &key) const {
 		: QString();
 }
 
-// OwpenGram: these strings name the client app itself (tray, dock and
-// taskbar menus, the "Update OwpenGram" bar), so they always keep the
-// client's own text. A server's
-// language pack brands "Telegram" as that server's name, which is the wrong
-// name for the app ("Quit <server name>" instead of "Quit OwpenGram").
-namespace {
-
-[[nodiscard]] bool IsClientIdentityKey(const QByteArray &key) {
-	return (key == "lng_open_from_tray")
-		|| (key == "lng_quit_from_tray")
-		|| (key == "lng_mac_menu_show")
-		|| (key == "lng_update_telegram");
-}
-
-} // namespace
-
 void Instance::applyValue(const QByteArray &key, const QByteArray &value) {
-	if (IsClientIdentityKey(key)) {
+	if (ClientStrings().contains(key)) {
 		return;
 	}
 	_nonDefaultValues[key] = value;
@@ -780,6 +797,9 @@ void Instance::updatePluralRules() {
 }
 
 void Instance::resetValue(const QByteArray &key) {
+	if (ClientStrings().contains(key)) {
+		return;
+	}
 	_nonDefaultValues.erase(key);
 
 	const auto keyIndex = GetKeyIndex(QLatin1String(key));
