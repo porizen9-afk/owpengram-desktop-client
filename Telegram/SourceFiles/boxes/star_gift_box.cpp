@@ -77,6 +77,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "payments/payments_form.h"
 #include "payments/payments_checkout_process.h"
 #include "payments/payments_non_panel_process.h"
+#include "payments/ui/payments_reaction_box.h"
 #include "settings/sections/settings_credits.h"
 #include "settings/settings_credits_graphics.h"
 #include "settings/sections/settings_premium.h"
@@ -1855,6 +1856,10 @@ void GiftBox(
 				std::move(tabSelected)),
 		});
 	}
+	AddStarSelectBalance(
+		box,
+		&window->session(),
+		window->session().credits().balanceValue());
 }
 
 [[nodiscard]] base::unique_qptr<Ui::PopupMenu> CreateRowContextMenu(
@@ -4327,6 +4332,12 @@ void UpgradeBox(
 	}
 
 	Ui::AddUniqueCloseButton(box);
+	controller->session().credits().load();
+	AddStarSelectBalance(
+		box,
+		&controller->session(),
+		controller->session().credits().balanceValue(),
+		true);
 
 	spinner->state.value() | rpl::filter(
 		rpl::mappers::_1 == Data::GiftUpgradeSpinner::State::Finished
